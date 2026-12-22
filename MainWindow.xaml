@@ -1,0 +1,248 @@
+<Window x:Class="MiniNotion.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="MiniNotion" Height="720" Width="1100"
+        MinHeight="480" MinWidth="680"
+        Background="{DynamicResource BgBrush}" Foreground="{DynamicResource FgBrush}"
+        WindowStartupLocation="CenterScreen"
+        PreviewKeyDown="Window_PreviewKeyDown"
+        Closing="Window_Closing">
+    <Window.Resources>
+        <SolidColorBrush x:Key="BgBrush" Color="#18181A"/>
+        <SolidColorBrush x:Key="SidebarBrush" Color="#1E1E21"/>
+        <SolidColorBrush x:Key="SurfaceBrush" Color="#26262A"/>
+        <SolidColorBrush x:Key="BorderThemeBrush" Color="#323238"/>
+        <SolidColorBrush x:Key="HoverBrush" Color="#2F2F36"/>
+        <SolidColorBrush x:Key="ActiveBrush" Color="#3A3A44"/>
+        <SolidColorBrush x:Key="FgBrush" Color="#E8E8EC"/>
+        <SolidColorBrush x:Key="MutedFgBrush" Color="#9494A0"/>
+        <SolidColorBrush x:Key="AccentBrush" Color="#58A6FF"/>
+
+        <Style x:Key="FlatBtn" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource FgBrush}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.78"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Slim Fluent-style ScrollBar (Zero dependencies) -->
+        <Style TargetType="ScrollBar">
+            <Setter Property="Width" Value="7"/>
+            <Setter Property="MinWidth" Value="7"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Track x:Name="PART_Track" IsDirectionReversed="True">
+                            <Track.Thumb>
+                                <Thumb>
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <Border Background="{DynamicResource BorderThemeBrush}" CornerRadius="3" Margin="1,0"/>
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track.Thumb>
+                        </Track>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="SidebarCol" Width="240" MinWidth="0"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Sidebar -->
+        <Border x:Name="SidebarBorder" Grid.Column="0" Background="{DynamicResource SidebarBrush}"
+                BorderBrush="{DynamicResource BorderThemeBrush}" BorderThickness="0,0,1,0">
+            <DockPanel Margin="12,14">
+                <TextBlock DockPanel.Dock="Top" Text="MiniNotion" FontSize="15" FontWeight="SemiBold"
+                           Foreground="{DynamicResource FgBrush}" Margin="6,2,6,12"/>
+
+                <Border DockPanel.Dock="Top" Background="{DynamicResource SurfaceBrush}"
+                        BorderBrush="{DynamicResource BorderThemeBrush}" BorderThickness="1"
+                        CornerRadius="6" Margin="0,0,0,10" Padding="2,0">
+                    <TextBox x:Name="SearchBox"
+                             Background="Transparent" Foreground="{DynamicResource FgBrush}"
+                             CaretBrush="{DynamicResource FgBrush}"
+                             BorderThickness="0" Padding="6,6" FontSize="13"
+                             ToolTip="검색 (Ctrl+K)"
+                             TextChanged="SearchBox_TextChanged"/>
+                </Border>
+
+                <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="0" Content="+ 페이지" Style="{StaticResource FlatBtn}"
+                            Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource FgBrush}"
+                            Margin="0,0,4,0" Click="NewPage_Click"/>
+                    <Button Grid.Column="1" Content="+ 폴더" Style="{StaticResource FlatBtn}"
+                            Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource FgBrush}"
+                            Margin="0,0,4,0" Click="NewFolder_Click"/>
+                    <Button Grid.Column="2" Content="삭제" Style="{StaticResource FlatBtn}"
+                            Foreground="#E06C75" Padding="8,6" Click="DeletePage_Click"/>
+                </Grid>
+
+                <TreeView x:Name="PageTree"
+                          Background="Transparent" BorderThickness="0" Foreground="{DynamicResource FgBrush}"
+                          AllowDrop="True"
+                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                          SelectedItemChanged="PageTree_SelectedItemChanged"
+                          PreviewMouseLeftButtonDown="PageTree_PreviewMouseLeftButtonDown"
+                          PreviewMouseRightButtonDown="PageTree_PreviewMouseRightButtonDown"
+                          PreviewMouseMove="PageTree_PreviewMouseMove"
+                          DragOver="PageTree_DragOver"
+                          Drop="PageTree_Drop">
+                    <TreeView.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="새 페이지" Click="ContextNewPage_Click"/>
+                            <MenuItem Header="이름 변경" Click="ContextRename_Click"/>
+                            <Separator/>
+                            <MenuItem Header="삭제" Click="DeletePage_Click"/>
+                        </ContextMenu>
+                    </TreeView.ContextMenu>
+                    <TreeView.ItemTemplate>
+                        <HierarchicalDataTemplate ItemsSource="{Binding Children}">
+                            <StackPanel Orientation="Horizontal" Margin="0,1">
+                                <TextBlock Text="{Binding Icon}" FontSize="12" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding Name}" Foreground="{DynamicResource FgBrush}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </HierarchicalDataTemplate>
+                    </TreeView.ItemTemplate>
+                    <TreeView.ItemContainerStyle>
+                        <Style TargetType="TreeViewItem">
+                            <Setter Property="IsExpanded" Value="True"/>
+                            <Setter Property="Padding" Value="4,3"/>
+                            <Setter Property="Margin" Value="0,1"/>
+                            <Setter Property="Foreground" Value="{DynamicResource FgBrush}"/>
+                        </Style>
+                    </TreeView.ItemContainerStyle>
+                </TreeView>
+            </DockPanel>
+        </Border>
+
+        <!-- Main Editor Area -->
+        <DockPanel Grid.Column="1" Margin="24,14,24,14">
+            <!-- Top bar -->
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                <Button x:Name="SidebarToggleBtn" DockPanel.Dock="Left" Content="☰" FontSize="15"
+                        Style="{StaticResource FlatBtn}" Padding="8,4" Margin="0,0,10,0"
+                        ToolTip="사이드바 접기/펼치기 (Ctrl+B)" Click="ToggleSidebar_Click"/>
+                <Button x:Name="ShareBtn" DockPanel.Dock="Right" Content="📱" FontSize="14"
+                        Style="{StaticResource FlatBtn}" Padding="8,4" Margin="6,0,0,0"
+                        ToolTip="모바일 실시간 연동 켜기/끄기" Click="ToggleShare_Click"/>
+                <Button x:Name="ThemeBtn" DockPanel.Dock="Right" Content="☀" FontSize="14"
+                        Style="{StaticResource FlatBtn}" Padding="8,4" Margin="8,0,0,0"
+                        ToolTip="다크/라이트 모드 전환" Click="ToggleTheme_Click"/>
+                <TextBlock x:Name="StatusText" DockPanel.Dock="Right" Text="준비"
+                           Foreground="{DynamicResource MutedFgBrush}" VerticalAlignment="Center" FontSize="12" Margin="14,0,0,0"/>
+                <Border DockPanel.Dock="Right" Background="{DynamicResource SurfaceBrush}" CornerRadius="6" Padding="3">
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="EditBtn" Content="편집" Style="{StaticResource FlatBtn}" Padding="10,4" Click="ModeEdit_Click"/>
+                        <Button x:Name="SplitBtn" Content="분할" Style="{StaticResource FlatBtn}" Padding="10,4" Click="ModeSplit_Click"/>
+                        <Button x:Name="PreviewBtn" Content="미리보기" Style="{StaticResource FlatBtn}" Padding="10,4" Click="ModePreview_Click"/>
+                    </StackPanel>
+                </Border>
+                <TextBox x:Name="TitleBox"
+                         FontSize="24" FontWeight="SemiBold"
+                         Background="Transparent" Foreground="{DynamicResource FgBrush}"
+                         CaretBrush="{DynamicResource FgBrush}"
+                         BorderThickness="0" Padding="0,2"
+                         TextChanged="TitleBox_TextChanged" LostFocus="TitleBox_LostFocus"/>
+            </DockPanel>
+
+            <Border DockPanel.Dock="Top" Height="1" Background="{DynamicResource BorderThemeBrush}" Margin="0,0,0,12"/>
+
+            <!-- Bottom Markdown Template Bar -->
+            <Border x:Name="TemplateBar" DockPanel.Dock="Bottom" Background="{DynamicResource SidebarBrush}"
+                    BorderBrush="{DynamicResource BorderThemeBrush}" BorderThickness="1"
+                    CornerRadius="6" Margin="0,12,0,0" Padding="6,5">
+                <DockPanel>
+                    <TextBlock x:Name="StatsText" DockPanel.Dock="Right" Text="0자 · 0단어"
+                               Foreground="{DynamicResource MutedFgBrush}" FontSize="11" VerticalAlignment="Center" Margin="8,0,4,0"/>
+                    <WrapPanel Orientation="Horizontal">
+                    <Button Content="H1" Style="{StaticResource FlatBtn}" Tag="# " Click="TemplateInsert_Click"/>
+                    <Button Content="H2" Style="{StaticResource FlatBtn}" Tag="## " Click="TemplateInsert_Click"/>
+                    <Button Content="H3" Style="{StaticResource FlatBtn}" Tag="### " Click="TemplateInsert_Click"/>
+                    <Button Content="H4" Style="{StaticResource FlatBtn}" Tag="#### " Click="TemplateInsert_Click"/>
+                    <Button Content="H5" Style="{StaticResource FlatBtn}" Tag="##### " Click="TemplateInsert_Click"/>
+                    <Button Content="H6" Style="{StaticResource FlatBtn}" Tag="###### " Click="TemplateInsert_Click"/>
+                    <Button Content="☐ 할 일" Style="{StaticResource FlatBtn}" Tag="- [ ] " Click="TemplateInsert_Click"/>
+                    <Button Content="• 목록" Style="{StaticResource FlatBtn}" Tag="- " Click="TemplateInsert_Click"/>
+                    <Button Content="1. 번호" Style="{StaticResource FlatBtn}" Tag="1. " Click="TemplateInsert_Click"/>
+                    <Button Content="&gt; 인용" Style="{StaticResource FlatBtn}" Tag="&gt; " Click="TemplateInsert_Click"/>
+                    <Button Content="&gt;&gt; 중첩" Style="{StaticResource FlatBtn}" Tag="&gt;&gt; " Click="TemplateInsert_Click"/>
+                    <Button Content="B 굵게" Style="{StaticResource FlatBtn}" FontWeight="Bold" Tag="**" Click="TemplateWrap_Click"/>
+                    <Button Content="I 기울임" Style="{StaticResource FlatBtn}" FontStyle="Italic" Tag="*" Click="TemplateWrap_Click"/>
+                    <Button Content="B+I" Style="{StaticResource FlatBtn}" FontWeight="Bold" FontStyle="Italic" Tag="***" Click="TemplateWrap_Click"/>
+                    <Button Content="~~취소~~" Style="{StaticResource FlatBtn}" Tag="~~" Click="TemplateWrap_Click"/>
+                    <Button Content="==형광==" Style="{StaticResource FlatBtn}" Tag="==" Click="TemplateWrap_Click"/>
+                    <Button Content="코드" Style="{StaticResource FlatBtn}" Tag="`" Click="TemplateWrap_Click"/>
+                    <Button Content="코드블록" Style="{StaticResource FlatBtn}" Tag="```&#x0a;&#x0a;```" Click="TemplateInsert_Click"/>
+                    <Button Content="링크" Style="{StaticResource FlatBtn}" Tag="[링크](https://)" Click="TemplateInsert_Click"/>
+                    <Button Content="이미지" Style="{StaticResource FlatBtn}" Tag="![설명](경로)" Click="TemplateInsert_Click"/>
+                    <Button Content="표" Style="{StaticResource FlatBtn}" Tag="| 제목1 | 제목2 |&#x0a;| --- | --- |&#x0a;| 내용1 | 내용2 |" Click="TemplateInsert_Click"/>
+                    <Button Content="--- 구분선" Style="{StaticResource FlatBtn}" Tag="---" Click="TemplateInsert_Click"/>
+                    </WrapPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- Content -->
+            <Grid x:Name="ContentGrid">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="EditorCol" Width="*"/>
+                    <ColumnDefinition x:Name="DividerCol" Width="0"/>
+                    <ColumnDefinition x:Name="PreviewCol" Width="0"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBox x:Name="EditorBox" Grid.Column="0"
+                         Background="Transparent" Foreground="{DynamicResource FgBrush}"
+                         CaretBrush="{DynamicResource FgBrush}"
+                         BorderThickness="0" FontSize="15"
+                         FontFamily="Segoe UI, Malgun Gothic"
+                         AcceptsReturn="True" AcceptsTab="True" TextWrapping="Wrap"
+                         VerticalScrollBarVisibility="Auto"
+                         PreviewKeyDown="EditorBox_PreviewKeyDown"
+                         TextChanged="EditorBox_TextChanged"/>
+
+                <Border Grid.Column="1" Background="{DynamicResource BorderThemeBrush}" Margin="12,0"/>
+
+                <FlowDocumentScrollViewer x:Name="PreviewViewer" Grid.Column="2"
+                                          VerticalScrollBarVisibility="Auto"
+                                          Background="Transparent" BorderThickness="0">
+                    <FlowDocument x:Name="PreviewDoc"
+                                  FontFamily="Segoe UI, Malgun Gothic"
+                                  FontSize="15"
+                                  PagePadding="0"
+                                  Foreground="{DynamicResource FgBrush}"/>
+                </FlowDocumentScrollViewer>
+            </Grid>
+        </DockPanel>
+    </Grid>
+</Window>
