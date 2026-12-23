@@ -17,9 +17,9 @@
 
 ### 2. 직접 빌드
 ```powershell
-dotnet run
+dotnet run --project src/MiniNotion.csproj
 ```
 단일 실행 파일 빌드:
 ```powershell
-dotnet publish MiniNotion.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true -o dist
+dotnet publish src/MiniNotion.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true -o dist
 ```

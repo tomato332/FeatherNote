@@ -24,7 +24,7 @@ jobs:
 
       - name: Publish single-file executable
         run: |
-          dotnet publish MiniNotion.csproj `
+          dotnet publish src/MiniNotion.csproj `
             -c Release `
             -r win-x64 `
             --self-contained false `
