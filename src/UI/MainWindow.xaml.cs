@@ -21,6 +21,7 @@ public partial class MainWindow : Window
     private bool _isDark = true;
     private Point _dragStart;
     private PageNode? _draggedNode;
+    private UpdateInfo? _pendingUpdate;
     private static readonly System.Windows.Media.SolidColorBrush ActiveModeBrush =
         FreezeBrush(new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x36, 0x36, 0x36)));
     private static readonly System.Windows.Media.SolidColorBrush ActiveLightBrush =
@@ -81,6 +82,35 @@ public partial class MainWindow : Window
         }
 
         SetMode(split: true);
+        Loaded += async (_, _) =>
+        {
+            var info = await AutoUpdater.CheckAsync();
+            if (info is not null)
+            {
+                _pendingUpdate = info;
+                UpdateBtn.Content = $"↑ {info.Tag}";
+                UpdateBtn.Visibility = Visibility.Visible;
+            }
+        };
+    }
+
+    private async void UpdateBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (_pendingUpdate is null) return;
+        UpdateBtn.IsEnabled = false;
+        StatusText.Text = "업데이트 다운로드 중...";
+        try
+        {
+            FlushSave();
+            bool ok = await AutoUpdater.DownloadAndLaunchReplacerAsync(_pendingUpdate);
+            if (ok) Application.Current.Shutdown();
+            else { StatusText.Text = "업데이트 실패"; UpdateBtn.IsEnabled = true; }
+        }
+        catch
+        {
+            StatusText.Text = "업데이트 오류";
+            UpdateBtn.IsEnabled = true;
+        }
     }
 
     private void RefreshList(string? selectTitle = null)

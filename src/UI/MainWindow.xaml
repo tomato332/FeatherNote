@@ -154,6 +154,10 @@
                 <Button x:Name="SidebarToggleBtn" DockPanel.Dock="Left" Content="☰" FontSize="15"
                         Style="{StaticResource FlatBtn}" Padding="8,4" Margin="0,0,10,0"
                         ToolTip="사이드바 접기/펼치기 (Ctrl+B)" Click="ToggleSidebar_Click"/>
+                <Button x:Name="UpdateBtn" DockPanel.Dock="Right" Content="↑ 업데이트" FontSize="12"
+                        Style="{StaticResource FlatBtn}" Foreground="{DynamicResource AccentBrush}"
+                        Padding="8,4" Margin="6,0,0,0" Visibility="Collapsed"
+                        ToolTip="새 버전 다운로드 및 자동 재실행" Click="UpdateBtn_Click"/>
                 <Button x:Name="ShareBtn" DockPanel.Dock="Right" Content="📱" FontSize="14"
                         Style="{StaticResource FlatBtn}" Padding="8,4" Margin="6,0,0,0"
                         ToolTip="모바일 실시간 연동 켜기/끄기" Click="ToggleShare_Click"/>
