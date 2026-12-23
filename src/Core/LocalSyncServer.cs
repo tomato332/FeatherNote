@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
@@ -21,6 +22,8 @@ public sealed class LocalSyncServer : IDisposable
     private TcpListener? _listener;
     private CancellationTokenSource? _cts;
     private readonly ConcurrentDictionary<Guid, StreamWriter> _sseClients = new();
+    private string _token = string.Empty;
+    private const int MaxBodyBytes = 5 * 1024 * 1024;
 
     public bool IsRunning => _listener is not null;
     public int Port { get; private set; }
@@ -42,7 +45,8 @@ public sealed class LocalSyncServer : IDisposable
         _listener.Start();
 
         string ip = GetLocalIPv4();
-        LocalUrl = $"http://{ip}:{port}";
+        _token = Convert.ToHexString(RandomNumberGenerator.GetBytes(12));
+        LocalUrl = $"http://{ip}:{port}/?token={_token}";
 
         _ = AcceptLoopAsync(_cts.Token);
         return LocalUrl;
@@ -129,6 +133,16 @@ public sealed class LocalSyncServer : IDisposable
                 query = rawPath[(qIdx + 1)..];
             }
 
+            if (path.StartsWith("/api/", StringComparison.Ordinal))
+            {
+                string reqToken = GetQueryParam(query, "token");
+                if (!IsValidToken(reqToken))
+                {
+                    await WriteResponseAsync(stream, "403 Forbidden", "text/plain; charset=utf-8", "forbidden", ct);
+                    return;
+                }
+            }
+
             if (method == "GET" && path == "/api/events")
             {
                 var sseHeader = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\nConnection: keep-alive\r\n\r\n";
@@ -163,6 +177,11 @@ public sealed class LocalSyncServer : IDisposable
 
             if (method == "POST" && path == "/api/page")
             {
+                if (contentLength < 0 || contentLength > MaxBodyBytes)
+                {
+                    await WriteResponseAsync(stream, "413 Payload Too Large", "text/plain; charset=utf-8", "too large", ct);
+                    return;
+                }
                 string title = GetQueryParam(query, "title");
                 byte[] bodyBuf = new byte[contentLength];
                 int readTotal = 0;
@@ -210,6 +229,15 @@ public sealed class LocalSyncServer : IDisposable
         byte[] headerBytes = Encoding.UTF8.GetBytes(header);
         await stream.WriteAsync(headerBytes, ct);
         await stream.WriteAsync(bodyBytes, ct);
+    }
+
+    private bool IsValidToken(string provided)
+    {
+        if (string.IsNullOrEmpty(_token) || provided.Length != _token.Length)
+            return false;
+        return CryptographicOperations.FixedTimeEquals(
+            Encoding.ASCII.GetBytes(provided),
+            Encoding.ASCII.GetBytes(_token));
     }
 
     private static string GetQueryParam(string query, string key)
@@ -293,25 +321,28 @@ public sealed class LocalSyncServer : IDisposable
         }
         mEdit.onclick=()=>{ed.style.display='block';pv.style.display='none';mEdit.classList.add('active');mPrev.classList.remove('active');};
         mPrev.onclick=()=>{pv.innerHTML=renderMd(ed.value);ed.style.display='none';pv.style.display='block';mPrev.classList.add('active');mEdit.classList.remove('active');};
+        const tk=new URLSearchParams(location.search).get('token')||'';
+        const qtk='token='+encodeURIComponent(tk);
         async function loadList(pick){
-          const list=await (await fetch('/api/pages')).json();
-          sel.innerHTML=list.map(t=>`<option value="${t}">${t}</option>`).join('');
+          const list=await (await fetch('/api/pages?'+qtk)).json();
+          sel.textContent='';
+          for(const t of list){const o=document.createElement('option');o.value=t;o.textContent=t;sel.appendChild(o);}
           if(pick&&list.includes(pick))sel.value=pick;
           else if(cur&&list.includes(cur))sel.value=cur;
           if(sel.value)loadPage(sel.value);
         }
         async function loadPage(t){
-          cur=t;ed.value=await (await fetch('/api/page?title='+encodeURIComponent(t))).text();
+          cur=t;ed.value=await (await fetch('/api/page?'+qtk+'&title='+encodeURIComponent(t))).text();
           if(pv.style.display==='block')pv.innerHTML=renderMd(ed.value);
           st.textContent='동기화됨';
         }
         sel.onchange=()=>loadPage(sel.value);
         document.getElementById('save').onclick=async()=>{
           if(!cur)return;st.textContent='저장 중';
-          const res=await fetch('/api/page?title='+encodeURIComponent(cur),{method:'POST',headers:{'Content-Type':'text/plain; charset=utf-8'},body:ed.value});
+          const res=await fetch('/api/page?'+qtk+'&title='+encodeURIComponent(cur),{method:'POST',headers:{'Content-Type':'text/plain; charset=utf-8'},body:ed.value});
           st.textContent=res.ok?'저장됨':'오류';
         };
-        const es=new EventSource('/api/events');
+        const es=new EventSource('/api/events?'+qtk);
         es.onmessage=e=>{if(e.data===cur)loadPage(cur);else loadList();};
         es.onerror=()=>st.textContent='재연결 중';
         loadList();
